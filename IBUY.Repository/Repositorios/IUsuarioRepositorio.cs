@@ -14,6 +14,9 @@ namespace IBUY.Repository.Repositorios
 
         Task<Usuario> RegistrarConEmpresa(Empresa empresa, Usuario usuario);
 
+        /// <summary>Crea ambos registros o ninguno; null indica que el email ya está registrado.</summary>
+        Task<Deposito?> InsertarConNuevoDeposito(Usuario usuario, Deposito deposito);
+
         Task<bool> ExisteConRol(string rol);
     }
 }

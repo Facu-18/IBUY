@@ -47,6 +47,11 @@ namespace IBUY.Servicios
             return http.PutAsync<DepositoDTO, bool>($"{Base}/{id}", deposito);
         }
 
+        public Task<HttpResp<int>> CrearConResponsableAsync(DepositoConResponsableDTO solicitud)
+        {
+            return http.PostAsync<DepositoConResponsableDTO, int>($"{Base}/con-responsable", solicitud);
+        }
+
         public Task<HttpResp<List<StockDepositoDTO>?>> ObtenerStockAsync(int id)
         {
             return http.GetAsync<List<StockDepositoDTO>>($"{Base}/{id}/stock");

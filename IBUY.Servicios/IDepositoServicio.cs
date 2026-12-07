@@ -17,6 +17,8 @@ namespace IBUY.Servicios
         /// <summary>Devuelve el id creado o el error del servidor.</summary>
         Task<HttpResp<int>> CrearAsync(DepositoDTO deposito);
 
+        Task<HttpResp<int>> CrearConResponsableAsync(DepositoConResponsableDTO solicitud);
+
         Task<HttpResp<bool>> EditarAsync(int id, DepositoDTO deposito);
 
         /// <summary>Existencias (stock) del depósito, con el producto ya resuelto.</summary>

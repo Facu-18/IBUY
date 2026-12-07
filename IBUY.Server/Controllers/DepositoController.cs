@@ -3,6 +3,7 @@ using IBUY.Repository.Repositorios;
 using IBUY.Server.Seguridad;
 using IBUY.Shared.DTO;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 
 namespace IBUY.Server.Controllers
 {
@@ -13,7 +14,7 @@ namespace IBUY.Server.Controllers
         
         private readonly IRepositorio<Deposito> repositorio;
         private readonly IRepositorio<Empresa> empresaRepositorio;
-        private readonly IRepositorio<Usuario> usuarioRepositorio;
+        private readonly IUsuarioRepositorio usuarioRepositorio;
         private readonly IRepositorio<Stock> stockRepositorio;
         private readonly IRepositorio<Producto> productoRepositorio;
         private readonly IPermisosUsuario permisos;
@@ -21,7 +22,7 @@ namespace IBUY.Server.Controllers
         public DepositoController(
             IRepositorio<Deposito> repositorio,
             IRepositorio<Empresa> empresaRepositorio,
-            IRepositorio<Usuario> usuarioRepositorio,
+            IUsuarioRepositorio usuarioRepositorio,
             IRepositorio<Stock> stockRepositorio,
             IRepositorio<Producto> productoRepositorio,
             IPermisosUsuario permisos)
@@ -202,6 +203,73 @@ namespace IBUY.Server.Controllers
             await repositorio.Insert(deposito);
 
             return Ok(deposito.Id);
+        }
+
+        [HttpPost("con-responsable")]
+        public async Task<ActionResult<int>> PostConResponsable(
+            DepositoConResponsableDTO solicitud,
+            [FromHeader(Name = IPermisosUsuario.Encabezado)] string? usuarioId)
+        {
+            var datos = solicitud.Deposito;
+            var acceso = await permisos.Autenticar(usuarioId) ?? permisos.ExigirGestion() ?? permisos.ExigirEmpresa(datos.EmpresaId);
+            if (acceso is not null)
+            {
+                return acceso;
+            }
+
+            if (datos.UsuarioResponsableId.HasValue)
+            {
+                return BadRequest("No puede seleccionar un responsable existente y crear uno nuevo a la vez.");
+            }
+
+            var error = await ValidarRelaciones(datos);
+            if (error is not null)
+            {
+                return BadRequest(error);
+            }
+
+            var usuario = new Usuario
+            {
+                Nombre = solicitud.Responsable.Nombre,
+                Email = solicitud.Responsable.Email,
+                Contrasena = HashContrasenas.Hashear(solicitud.Responsable.Contrasena),
+                Rol = Roles.EncargadoDeposito,
+                Estado = true,
+                EmpresaId = datos.EmpresaId
+            };
+            var deposito = new Deposito
+            {
+                Nombre = datos.Nombre,
+                Tipo = datos.Tipo,
+                Direccion = datos.Direccion,
+                Activo = datos.Activo,
+                EmpresaId = datos.EmpresaId
+            };
+
+            try
+            {
+                var creado = await usuarioRepositorio.InsertarConNuevoDeposito(usuario, deposito);
+                return creado is null
+                    ? BadRequest("Ya existe un usuario registrado con ese email.")
+                    : Ok(creado.Id);
+            }
+            catch (Exception errorSql) when (EsInterbloqueoSql(errorSql))
+            {
+                return Conflict("No se pudo completar la operación por un conflicto concurrente. Vuelva a intentar guardar.");
+            }
+        }
+
+        private static bool EsInterbloqueoSql(Exception error)
+        {
+            for (Exception? actual = error; actual is not null; actual = actual.InnerException)
+            {
+                if (actual is SqlException { Number: 1205 })
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         [HttpPut("{id:int}")]
