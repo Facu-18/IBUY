@@ -1,5 +1,7 @@
 @page "/depositos/nuevo"
 @page "/depositos/editar/{Id:int}"
+@implements IDisposable
+@using System.ComponentModel.DataAnnotations
 @inject IDepositoServicio DepositoServicio
 @inject ICatalogoServicio CatalogoServicio
 @inject EstadoSesion Sesion
@@ -60,17 +62,40 @@ else
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label" for="deposito-responsable">Responsable (opcional)</label>
-                    <select id="deposito-responsable" class="form-select" value="@responsableSeleccionado" @onchange="AlCambiarResponsable">
-                        <option value="">Sin responsable</option>
-                        @foreach (var usuario in usuarios)
-                        {
-                            <option value="@usuario.Id">@usuario.Nombre</option>
-                        }
-                    </select>
-                    @if (usuarios.Count == 0)
+                    @if (nuevoResponsable is null)
                     {
-                        <div class="form-text">No hay usuarios activos en esta empresa.</div>
+                        <label class="form-label" for="deposito-responsable">Responsable (opcional)</label>
+                        <select id="deposito-responsable" class="form-select" value="@responsableSeleccionado" @onchange="AlCambiarResponsable">
+                            <option value="">Sin responsable</option>
+                            @foreach (var usuario in usuarios)
+                            {
+                                <option value="@usuario.Id">@usuario.Nombre</option>
+                            }
+                        </select>
+                        @if (usuarios.Count == 0)
+                        {
+                            <div class="form-text">No hay usuarios activos en esta empresa.</div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="alert alert-info" role="status">
+                            @if (editandoResponsable)
+                            {
+                                <span>Complete los datos del nuevo responsable en el formulario de abajo antes de guardar el depósito.</span>
+                            }
+                            else
+                            {
+                                <span>@nuevoResponsable.Nombre (@nuevoResponsable.Email) · Encargado de depósito activo, pendiente de creación.</span>
+                            }
+                            <button type="button" class="btn btn-sm btn-outline-secondary ms-2" disabled="@guardando" @onclick="QuitarResponsable">Cancelar nuevo responsable</button>
+                        </div>
+                    }
+                    @if (!esEdicion && !editandoResponsable)
+                    {
+                        <button type="button" class="btn btn-outline-primary mt-2" disabled="@guardando" @onclick="EditarResponsable">
+                            @(nuevoResponsable is null ? "Nuevo responsable" : "Modificar nuevo responsable")
+                        </button>
                     }
                 </div>
 
@@ -87,12 +112,41 @@ else
                 }
 
                 <div class="d-flex justify-content-end gap-2">
-                    <a class="btn btn-outline-secondary" href="depositos">Cancelar</a>
-                    <button type="submit" class="btn btn-primary" disabled="@guardando">
+                    <a class="btn btn-outline-secondary" href="depositos" @onclick="QuitarResponsable">Cancelar</a>
+                    <button type="submit" class="btn btn-primary" disabled="@(guardando || editandoResponsable)">
                         @(guardando ? "Guardando..." : "Guardar")
                     </button>
                 </div>
             </EditForm>
+            @if (!esEdicion && editandoResponsable && nuevoResponsable is not null)
+            {
+                <section class="border-top mt-4 pt-4" aria-labelledby="nuevo-responsable-titulo">
+                    <h2 id="nuevo-responsable-titulo" class="h5">Nuevo responsable</h2>
+                    <p class="text-body-secondary">Se creará como encargado activo de esta empresa únicamente al guardar el depósito. Cancelar conserva los datos del depósito.</p>
+                    <EditForm Model="nuevoResponsable" OnValidSubmit="PrepararResponsable">
+                        <DataAnnotationsValidator />
+                        <div class="mb-3">
+                            <label class="form-label" for="responsable-nombre">Nombre</label>
+                            <InputText id="responsable-nombre" class="form-control" @bind-Value="nuevoResponsable.Nombre" maxlength="100" />
+                            <ValidationMessage class="text-danger small" For="() => nuevoResponsable.Nombre" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="responsable-email">Email</label>
+                            <InputText id="responsable-email" type="email" class="form-control" @bind-Value="nuevoResponsable.Email" maxlength="100" autocomplete="off" />
+                            <ValidationMessage class="text-danger small" For="() => nuevoResponsable.Email" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="responsable-contrasena">Contraseña</label>
+                            <InputText id="responsable-contrasena" type="password" class="form-control" @bind-Value="nuevoResponsable.Contrasena" maxlength="200" autocomplete="new-password" />
+                            <ValidationMessage class="text-danger small" For="() => nuevoResponsable.Contrasena" />
+                        </div>
+                        <div class="d-flex justify-content-end gap-2">
+                            <button type="button" class="btn btn-outline-secondary" @onclick="QuitarResponsable">Cancelar nuevo responsable</button>
+                            <button type="submit" class="btn btn-primary">Preparar responsable</button>
+                        </div>
+                    </EditForm>
+                </section>
+            }
         </div>
     </div>
 }
@@ -108,11 +162,14 @@ else
     private bool guardando;
     private bool intentado;
     private string? errorServidor;
+    private NuevoResponsableDTO? nuevoResponsable;
+    private bool editandoResponsable;
 
     private bool esEdicion => Id.HasValue && Id.Value > 0;
 
     protected override async Task OnInitializedAsync()
     {
+        Navegacion.LocationChanged += AlNavegar;
         deposito = new DepositoDTO
         {
             EmpresaId = Sesion.EmpresaId,
@@ -153,10 +210,46 @@ else
         intentado = true;
     }
 
+    private void EditarResponsable()
+    {
+        nuevoResponsable ??= new NuevoResponsableDTO();
+        editandoResponsable = true;
+    }
+
+    private void PrepararResponsable()
+    {
+        editandoResponsable = false;
+    }
+
+    private void QuitarResponsable()
+    {
+        if (nuevoResponsable is not null)
+        {
+            nuevoResponsable.Contrasena = string.Empty;
+        }
+        nuevoResponsable = null;
+        editandoResponsable = false;
+    }
+
+    private void AlNavegar(object? sender, LocationChangedEventArgs e) => QuitarResponsable();
+
+    public void Dispose()
+    {
+        Navegacion.LocationChanged -= AlNavegar;
+        QuitarResponsable();
+    }
+
     private async Task Guardar()
     {
-        if (deposito is null)
+        if (deposito is null || guardando || editandoResponsable)
         {
+            return;
+        }
+
+        if (nuevoResponsable is not null && !Validator.TryValidateObject(nuevoResponsable, new ValidationContext(nuevoResponsable), null, true))
+        {
+            editandoResponsable = true;
+            errorServidor = "Revise los datos del nuevo responsable antes de guardar.";
             return;
         }
 
@@ -183,7 +276,18 @@ else
             return;
         }
 
-        var creacion = await DepositoServicio.CrearAsync(deposito);
+        if (nuevoResponsable is not null)
+        {
+            deposito.UsuarioResponsableId = null;
+        }
+
+        var creacion = nuevoResponsable is null
+            ? await DepositoServicio.CrearAsync(deposito)
+            : await DepositoServicio.CrearConResponsableAsync(new DepositoConResponsableDTO
+            {
+                Deposito = deposito,
+                Responsable = nuevoResponsable
+            });
         if (creacion.Error)
         {
             errorServidor = $"No se pudo crear el deposito. {creacion.Mensaje}".Trim();
@@ -191,6 +295,7 @@ else
             return;
         }
 
+        QuitarResponsable();
         Navegacion.NavigateTo($"depositos/{creacion.Respuesta}");
     }
 }

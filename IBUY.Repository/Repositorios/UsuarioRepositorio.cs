@@ -109,5 +109,25 @@ namespace IBUY.Repository.Repositorios
         {
             return await context.Set<Usuario>().AnyAsync(u => u.Rol == rol);
         }
+
+        public async Task<Deposito?> InsertarConNuevoDeposito(Usuario usuario, Deposito deposito)
+        {
+            // La comprobación de email y ambas escrituras comparten la misma transacción y contexto.
+            await using var tx = await context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            if (await SelectPorEmail(usuario.Email) is not null)
+            {
+                return null;
+            }
+
+            await context.Set<Usuario>().AddAsync(usuario);
+            await context.SaveChangesAsync();
+
+            deposito.UsuarioResponsableId = usuario.Id;
+            await context.Set<Deposito>().AddAsync(deposito);
+            await context.SaveChangesAsync();
+            await tx.CommitAsync();
+
+            return deposito;
+        }
     }
 }
