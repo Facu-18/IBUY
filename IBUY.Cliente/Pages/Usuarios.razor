@@ -243,13 +243,7 @@ else
         return empresas.FirstOrDefault(e => e.Id == empresaId)?.RazonSocial ?? string.Empty;
     }
 
-    private static string NombreRol(string rol) => rol switch
-    {
-        Roles.EncargadoDeposito => "Encargado de depósito",
-        Roles.Ventas => "Ventas",
-        Roles.SuperAdmin => "SuperAdmin",
-        _ => rol
-    };
+    private static string NombreRol(string rol) => Roles.Nombre(rol);
 
     private string NombreDeDepositos(int usuarioId)
     {

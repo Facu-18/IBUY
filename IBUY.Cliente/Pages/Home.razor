@@ -31,11 +31,5 @@
 </div>
 
 @code {
-    private static string NombreRol(string? rol) => rol switch
-    {
-        Roles.EncargadoDeposito => "Encargado de depósito",
-        Roles.Ventas => "Ventas",
-        Roles.SuperAdmin => "SuperAdmin",
-        _ => rol ?? string.Empty
-    };
+    private static string NombreRol(string? rol) => Roles.Nombre(rol);
 }

@@ -234,7 +234,7 @@ namespace IBUY.Server.Controllers
 
             if (Roles.EsVentas(rol) && depositoIds.Count > 0)
             {
-                return "Un usuario de Ventas no puede tener depósitos a cargo.";
+                return "Un usuario de Compras no puede tener depósitos a cargo.";
             }
 
             return null;

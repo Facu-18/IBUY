@@ -326,12 +326,7 @@ else
             : deposito.UsuarioResponsableNombre;
     }
 
-    private static string NombreRol(string rol) => rol switch
-    {
-        Roles.EncargadoDeposito => "Encargado de depósito",
-        Roles.Ventas => "Ventas",
-        _ => rol
-    };
+    private static string NombreRol(string rol) => Roles.Nombre(rol);
 
     private void MarcarInvalido()
     {

@@ -9,7 +9,7 @@ namespace IBUY.Shared.DTO
         /// <summary>Administra la plataforma: es el único que ve y gestiona todas las empresas.</summary>
         public const string SuperAdmin = "SuperAdmin";
 
-        /// <summary>Gestiona su empresa (usuarios, depósitos, productos, notas de pedido) y ve todos sus depósitos.</summary>
+        /// <summary>Se muestra como "Compras" (ver Nombre). Gestiona su empresa (usuarios, depósitos, productos, notas de pedido) y ve todos sus depósitos.</summary>
         public const string Ventas = "Ventas";
 
         /// <summary>Ve y opera solo los depósitos que tiene a cargo.</summary>
@@ -24,6 +24,18 @@ namespace IBUY.Shared.DTO
 
         /// <summary>Roles que se pueden asignar a un usuario desde la API (SuperAdmin solo lo crea el sembrado).</summary>
         public static readonly string[] Asignables = [Ventas, EncargadoDeposito];
+
+        /// <summary>
+        /// Nombre del rol para mostrar en pantalla. El rol Ventas se muestra como "Compras":
+        /// en la base sigue guardado como "Ventas" para no migrar datos.
+        /// </summary>
+        public static string Nombre(string? rol)
+        {
+            if (EsVentas(rol)) return "Compras";
+            if (EsEncargado(rol)) return "Encargado de depósito";
+            if (EsSuperAdmin(rol)) return SuperAdmin;
+            return rol ?? string.Empty;
+        }
 
         public static bool EsSuperAdmin(string? rol)
         {

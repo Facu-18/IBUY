@@ -22,7 +22,7 @@
                 <strong>@Sesion.Usuario.Nombre</strong>
                 <small class="text-body-secondary d-none d-md-inline">@Sesion.Usuario.EmpresaRazonSocial</small>
             </div>
-            <span class="badge text-bg-primary d-none d-sm-inline">@Sesion.Usuario.Rol</span>
+            <span class="badge text-bg-primary d-none d-sm-inline">@Roles.Nombre(Sesion.Usuario.Rol)</span>
             <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="CerrarSesion">Cerrar sesión</button>
         </div>
     }

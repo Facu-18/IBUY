@@ -111,7 +111,7 @@ namespace IBUY.Server.Seguridad
 
         public ActionResult? ExigirGestion()
         {
-            return PuedeGestionar ? null : Prohibido("Solo Ventas o SuperAdmin pueden hacer esta acción.");
+            return PuedeGestionar ? null : Prohibido("Solo Compras o SuperAdmin pueden hacer esta acción.");
         }
 
         public ActionResult? ExigirDeposito(int depositoId)
